@@ -1,12 +1,18 @@
 <?php
 
+//local
 $host = "localhost";
 $port = "5432";
 $dbname = "desarrolloweb";
 $username = "postgres";
 $password = "1192";
 
-
+//web
+$host = getenv('DB_HOST');
+$port = getenv('PGPORT');
+$dbname = getenv('PGDATABASE');
+$username = getenv('PGUSER');
+$password = getenv('PGPASSWORD');
 
 $conn = pg_connect("
 host=$host
