@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pokemon Random</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            background-color: #f0f0f0;
+            padding: 20px;
+        }
+        h1 {
+            color: #ff0000;
+        }
+        button {
+            padding: 10px 20px;
+            font-size: 16px;
+            background-color: #ff0000;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #cc0000;
+        }
+        #pokemon-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 20px;
+        }
+        
+        #pokemon-container2 {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .pokemon-card {
+            background-color: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+            width: 150px;
+        }
+        .pokemon-card img {
+            width: 100px;
+            height: 100px;
+        }
+        .pokemon-card p {
+            font-size: 18px;
+            font-weight: bold;
+            text-transform: capitalize;
+            margin: 10px 0 0 0;
+        }
+    </style>
+</head>
+<body>
+    <h1>5 Random Pokemon</h1>
+    <button onclick="getRandomPokemon()">Get Pokemon!</button>
+    <div id="pokemon-container"></div>
+    <br>
+    <div class="container">
+        <div class="search-box">
+            <input type="text" id="cityInput" placeholder="Enter city name...">
+            <button onclick="getPokemonPorClima()">Search</button>
+        </div>
+    </div>
+    <br>
+    <div id="pokemon-container2"></div>
+    <br>
+    <div class="container">
+        <div class="search-box">
+            <input type="text" id="cityInput2" placeholder="Enter city name...">
+            <button onclick="getPokemonPorClima2()">Search</button>
+        </div>
+    </div>
+    
+
+    <script>
+
+        // Get random number
+        function getRandomNumber() {
+            return Math.floor(Math.random() * 151) + 1;
+        }
+
+        // Get one pokemon from API
+        async function getPokemon(id) {
+            // Use proxy to fix CORS error
+            let proxy = "https://corsproxy.io/?";
+            //let url = proxy + "https://pokeapi.co/api/v2/pokemon/" + id;
+            let url = "https://pokeapi.co/api/v2/pokemon/" + id;
+            let response = await fetch(url);
+            let data = await response.json();
+            return data;
+        }
+
+        // Show pokemon on screen
+        function showPokemon(pokemon) {
+            let container = document.getElementById("pokemon-container");
+            
+            let card = document.createElement("div");
+            card.className = "pokemon-card";
+            
+            card.setAttribute("data-id", pokemon.id);
+            card.setAttribute("data-nombre", pokemon.name);
+            card.setAttribute("data-tipo", pokemon.types[0].type.name);
+            card.setAttribute("data-img", pokemon.sprites.front_default);
+
+            card.id = `poke-${pokemon.id}`;
+
+            card.innerHTML = `
+                <img src="${pokemon.sprites.front_default}" alt="${pokemon.name}">
+                <p><strong>${pokemon.name}</strong></p>
+                <button onclick="capturarDatos(this.parentElement)">Seleccionar</button>
+            `;
+            
+            container.appendChild(card);
+        }
+
+        async function capturarDatos(card) {
+
+            let pokemon = {
+                pokemon_id: card.dataset.id,
+                nombre: card.dataset.nombre,
+                tipo: card.dataset.tipo
+            };
+
+            try {
+
+                const respuesta = await fetch("../app/guardar_pokemon.php", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/x-www-form-urlencoded"
+                    },
+                    body: new URLSearchParams(pokemon)
+                });
+
+                const resultado = await respuesta.text();
+
+                alert(resultado);
+
+            } catch(error) {
+                console.log(error);
+            }
+        }
+
+        // Show pokemon on screen
+        function showPokemon2(pokemon) {
+            let container = document.getElementById("pokemon-container2");
+            
+            let card = document.createElement("div");
+            card.className = "pokemon-card";
+            
+            card.setAttribute("data-id", pokemon.id);
+            card.setAttribute("data-nombre", pokemon.name);
+            card.setAttribute("data-tipo", pokemon.types[0].type.name);
+            card.setAttribute("data-img", pokemon.sprites.front_default);
+
+            card.id = `poke-${pokemon.id}`;
+
+            card.innerHTML = `
+                <img src="${pokemon.sprites.front_default}" alt="${pokemon.name}">
+                <p><strong>${pokemon.name}</strong></p>
+                <button onclick="capturarDatos(this.parentElement)">Seleccionar</button>
+            `;
+            
+            container.appendChild(card);
+        }
+
+        // Main function
+        async function getRandomPokemon() {
+            let container = document.getElementById("pokemon-container");
+            container.innerHTML = "";
+            
+            // Get 5 random pokemon
+            for (let i = 0; i < 5; i++) {
+                let id = getRandomNumber();
+                let pokemon = await getPokemon(id);
+                showPokemon(pokemon);
+            }
+        }
+        // Configuración de rangos de clima
+        const CLIMA_CONFIG = {
+            calor: { temp: 25, tipo: 'fire' },
+            frio: { temp: 15, tipo: 'ice' },
+            templado: { tipo: 'grass' } // Por defecto
+        };
+        
+        const API_KEY = 'YOUR_OPENWEATHERMAP_API_KEY';
+        let geocodeCache = {};
+
+        async function geocode(cityName) {
+            if (geocodeCache[cityName]) return geocodeCache[cityName];
+            const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(cityName)}&count=1`);
+            const data = await res.json();
+            if (!data.results || data.results.length === 0) throw new Error('Ciudad no encontrada');
+            return data.results[0];
+        }
+
+        async function getWeatherData(lat, lon) {
+            const today = new Date();
+            const endDate = today.toISOString().split('T')[0];
+            const startDate = new Date(today.setDate(today.getDate() - 5)).toISOString().split('T')[0];
+
+            const [weatherRes, hourlyRes] = await Promise.all([
+                fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=temperature_2m_max,temperature_2m_min,weathercode&current_weather=true&timezone=auto`),
+                fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m,relativehumidity_2m,weathercode,windspeed_10m&past_days=5&forecast_days=1&timezone=auto`)
+            ]);
+
+            const [weatherData, hourlyData] = await Promise.all([weatherRes.json(), hourlyRes.json()]);
+            return { weatherData, hourlyData };
+        }
+
+        function getWeatherCodeDescription(code) {
+            const codes = {
+                0: 'Clear sky', 1: 'Mainly clear', 2: 'Partly cloudy', 3: 'Overcast',
+                45: 'Fog', 48: 'Depositing rime fog',
+                51: 'Light drizzle', 53: 'Moderate drizzle', 55: 'Dense drizzle',
+                61: 'Slight rain', 63: 'Moderate rain', 65: 'Heavy rain',
+                71: 'Slight snow', 73: 'Moderate snow', 75: 'Heavy snow',
+                77: 'Snow grains', 80: 'Slight rain showers', 81: 'Moderate rain showers', 82: 'Violent rain showers',
+                85: 'Slight snow showers', 86: 'Heavy snow showers',
+                95: 'Thunderstorm', 96: 'Thunderstorm with slight hail', 99: 'Thunderstorm with heavy hail'
+            };
+            return codes[code] || 'Unknown';
+        }
+
+        function formatDate(dateStr) {
+            const date = new Date(dateStr);
+            return date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+        }
+        async function getWeather() {
+            const cityInput = document.getElementById('cityInput');
+            const city = cityInput.value.trim();
+
+            if (!city) {
+                alert("Por favor escribe una ciudad");
+                return null;
+            }
+
+            try {
+                const { latitude, longitude } = await geocode(city);
+                const data = await getWeatherData(latitude, longitude); 
+                
+                return data.weatherData.current_weather.temperature;
+            } catch (error) {
+                console.error("Error en clima:", error);
+                return null;
+            }
+        }
+
+        
+        async function getWeather2() {
+            const cityInput = document.getElementById('cityInput2');
+            const city = cityInput.value.trim();
+
+            if (!city) {
+                alert("Por favor escribe una ciudad");
+                return null;
+            }
+
+            try {
+                const { latitude, longitude } = await geocode(city);
+                const data = await getWeatherData(latitude, longitude); 
+                
+                return data.weatherData.current_weather.temperature;
+            } catch (error) {
+                console.error("Error en clima:", error);
+                return null;
+            }
+        }
+
+        document.getElementById('cityInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') getWeather();
+        });
+
+        async function getPokemonPorClima() {
+            const container = document.getElementById("pokemon-container");
+            container.innerHTML = "<p>Consultando el clima y buscando tu Pokémon...</p>";
+
+            try {
+                const tempActual = await getWeather();
+
+                if (tempActual === null) return;
+
+                let tipoBuscado = CLIMA_CONFIG.templado.tipo;
+                if (tempActual >= CLIMA_CONFIG.calor.temp) tipoBuscado = CLIMA_CONFIG.calor.tipo;
+                else if (tempActual <= CLIMA_CONFIG.frio.temp) tipoBuscado = CLIMA_CONFIG.frio.tipo;
+
+                const pokeTypeUrl = `https://pokeapi.co/api/v2/type/${tipoBuscado}`;
+                const typeRes = await fetch(pokeTypeUrl);
+                const typeData = await typeRes.json();
+
+                if (typeData.pokemon && typeData.pokemon.length > 0) {
+                    const lista = typeData.pokemon;
+                    const randomPoke = lista[Math.floor(Math.random() * lista.length)];
+                    
+                    const pokemonFinal = await getPokemon(randomPoke.pokemon.name);
+                    
+                    container.innerHTML = `<h3>En tu ciudad hace ${tempActual}°C (Tipo ${tipoBuscado})</h3>`;
+                    showPokemon(pokemonFinal);
+                } else {
+                    container.innerHTML = "<p>No se encontraron Pokémon para este clima.</p>";
+                }
+
+            } catch (error) {
+                console.error("Error completo:", error);
+                container.innerHTML = "<p>Hubo un error al obtener los datos.</p>";
+            }
+        }
+        
+        async function getPokemonPorClima2() {
+            const container = document.getElementById("pokemon-container2");
+            container.innerHTML = "<p>Consultando el clima y buscando tu Pokémon...</p>";
+
+            try {
+                const tempActual = await getWeather2();
+
+                if (tempActual === null) return;
+
+                let tipoBuscado = CLIMA_CONFIG.templado.tipo;
+                if (tempActual >= CLIMA_CONFIG.calor.temp) tipoBuscado = CLIMA_CONFIG.calor.tipo;
+                else if (tempActual <= CLIMA_CONFIG.frio.temp) tipoBuscado = CLIMA_CONFIG.frio.tipo;
+
+                const pokeTypeUrl = `https://pokeapi.co/api/v2/type/${tipoBuscado}`;
+                const typeRes = await fetch(pokeTypeUrl);
+                const typeData = await typeRes.json();
+
+                if (typeData.pokemon && typeData.pokemon.length > 0) {
+                    const lista = typeData.pokemon;
+                    const randomPoke = lista[Math.floor(Math.random() * lista.length)];
+                    
+                    const pokemonFinal = await getPokemon(randomPoke.pokemon.name);
+                    
+                    container.innerHTML = `<h3>En tu ciudad hace ${tempActual}°C (Tipo ${tipoBuscado})</h3>`;
+                    showPokemon2(pokemonFinal);
+                } else {
+                    container.innerHTML = "<p>No se encontraron Pokémon para este clima.</p>";
+                }
+
+            } catch (error) {
+                console.error("Error completo:", error);
+                container.innerHTML = "<p>Hubo un error al obtener los datos.</p>";
+            }
+        }
+    </script>
+</body>
+</html>
